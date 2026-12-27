@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+
 from ored.training.tasks import TASK_REGISTRY, LanguageModelTask, build_task
 from ored.training.trainer import Trainer
 from ored.utils.checkpoint import load_checkpoint

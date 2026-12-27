@@ -472,7 +472,7 @@ class DistributedCheckpointManager(CheckpointManager):
         model_state, optim_state = get_state_dict(
             snapshot["model"], snapshot["optimizer"]
         )
-        state = {"model": model_state}
+        state: dict[str, Any] = ({"model": model_state})
         if include_optimizer:
             state["optimizer"] = optim_state
         dcp.save(state, checkpoint_id=str(directory))
@@ -892,7 +892,7 @@ class DistributedCheckpointManager(CheckpointManager):
 
         env.barrier()
         model_state, optim_state = get_state_dict(model, optimizer)
-        state = {"model": model_state}
+        state: dict[str, Any] = {"model": model_state}
         if "optimizer" in manifest.get("contents", []):
             state["optimizer"] = optim_state
         dcp.load(state, checkpoint_id=str(directory))

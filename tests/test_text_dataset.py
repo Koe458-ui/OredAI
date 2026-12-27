@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+
 from ored.data.corpus import load_arithmetic_pairs, make_arithmetic, read_corpus
 from ored.data.text_dataset import (
     TextDataset,

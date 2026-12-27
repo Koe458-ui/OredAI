@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+
 from ored.training.schedules import build_schedule, constant, cosine_with_warmup
 
 

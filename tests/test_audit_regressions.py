@@ -13,6 +13,9 @@ import pytest
 import test_ored50m
 import test_security
 import torch
+from test_checkpoint_store import FakeBucket
+from test_learning import conversation_with
+
 from ored.data.text_dataset import TextDataset
 from ored.data.token_shards import (
     BuildSettings,
@@ -26,8 +29,6 @@ from ored.learning.dataset import DatasetError, DatasetSpec, export
 from ored.storage.objects import publish_token_dataset
 from ored.training.best_checkpoint import BestCheckpoint
 from ored.utils.checkpoint import write_payload
-from test_checkpoint_store import FakeBucket
-from test_learning import conversation_with
 
 server = test_security.server
 shards = test_ored50m.shards
@@ -237,9 +238,10 @@ def test_supabase_reads_pages_beyond_server_cap(monkeypatch):
 
 
 def test_snapshot_refuses_input_leakage(tmp_path):
+    from test_training_data import row
+
     from ored.data.snapshot import SnapshotError, _Writer
     from ored.data.training_data import split_of
-    from test_training_data import row
 
     fractions = {"train": 0.5, "val": 0.25, "test": 0.25}
     writer = _Writer(tmp_path, 1337, fractions, 32)
@@ -321,8 +323,9 @@ def test_r2_upload_streams_file(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("temperature", [1e-300, 1e300])
 def test_extreme_finite_temperature_is_valid(temperature):
-    from ored.inference.generator import generate_tokens
     from test_model_regressions import ScriptedModel
+
+    from ored.inference.generator import generate_tokens
 
     model = ScriptedModel(3, [1])
     result = generate_tokens(model, torch.tensor([[0]]), 1, 4, temperature=temperature)

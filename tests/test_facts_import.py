@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import yaml
+
 from ored.data.facts_import import (
     FACT_CATEGORIES,
     FactsImportError,

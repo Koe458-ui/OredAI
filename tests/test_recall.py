@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+
 from ored.data.facts import Fact, FactSpec, generate_fact_corpus
 from ored.evaluation.recall import (
     RecallError,

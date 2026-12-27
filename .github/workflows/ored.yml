@@ -3,16 +3,12 @@ name: ored
 on:
   push:
     branches: ['**']
-    paths: ['ored/model/**', '.github/workflows/ored.yml']
+    paths: ['src/**','tests/**','scripts/**','configs/**','pyproject.toml','requirements-dev.txt','README.md','.github/workflows/ored.yml']
   pull_request:
-    paths: ['ored/model/**', '.github/workflows/ored.yml']
+    paths: ['src/**','tests/**','scripts/**','configs/**','pyproject.toml','requirements-dev.txt','README.md','.github/workflows/ored.yml']
 
 permissions:
   contents: read
-
-defaults:
-  run:
-    working-directory: ored/model
 
 jobs:
   pytest:

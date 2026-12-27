@@ -221,7 +221,7 @@ class PretrainTrainer:
         self.precision = gpu.resolve_precision(cfg.training.precision, self.device)
 
         self.data = data or prepare_token_data(cfg)
-        self.model = build_model(cfg, vocab_size=self.data.tokenizer.vocab_size).to(
+        self.model: Any = build_model(cfg, vocab_size=self.data.tokenizer.vocab_size).to(
             self.device
         )
         self.n_parameters = self.model.num_parameters()
@@ -772,7 +772,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.run_name:
         cfg.run_name = args.run_name
     if args.describe:
-        model = build_model(cfg, vocab_size=cfg.data.vocab_size)
+        model: Any = build_model(cfg, vocab_size=cfg.data.vocab_size)
         print(
             json.dumps(
                 {
