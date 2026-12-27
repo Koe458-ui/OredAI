@@ -16,6 +16,7 @@ ATTENTION_IMPLEMENTATIONS = ("manual", "sdpa")
 
 class CausalSelfAttention(nn.Module):
     causal_mask: torch.Tensor
+
     def __init__(
         self,
         d_model: int,

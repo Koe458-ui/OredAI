@@ -472,7 +472,7 @@ class DistributedCheckpointManager(CheckpointManager):
         model_state, optim_state = get_state_dict(
             snapshot["model"], snapshot["optimizer"]
         )
-        state: dict[str, Any] = ({"model": model_state})
+        state: dict[str, Any] = {"model": model_state}
         if include_optimizer:
             state["optimizer"] = optim_state
         dcp.save(state, checkpoint_id=str(directory))
