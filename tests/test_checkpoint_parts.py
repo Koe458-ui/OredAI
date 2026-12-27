@@ -4,6 +4,7 @@ import json
 import urllib.parse
 
 import pytest
+
 from ored.learning import StoreError
 from ored.learning.checkpoints import (
     CheckpointStore,

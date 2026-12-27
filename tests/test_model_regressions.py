@@ -5,6 +5,7 @@ import math
 
 import pytest
 import torch
+
 from ored.data.tokenizer import END_OF_TEXT, CharTokenizer, SubwordTokenizer
 from ored.inference.generator import complete, generate_text, generate_tokens
 from ored.serving.server import ChatModel

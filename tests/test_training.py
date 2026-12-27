@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 import torch
+
 from ored.training.trainer import Trainer, build_optimizer
 from ored.utils.checkpoint import load_checkpoint
 from ored.utils.weight_stats import snapshot_parameters, summarise_weight_change

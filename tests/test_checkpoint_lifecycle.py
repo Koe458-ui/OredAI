@@ -5,6 +5,7 @@ import shutil
 
 import pytest
 import torch
+
 from ored.inference.predictor import load_predictor
 from ored.training.checkpoints import CheckpointManager, NoResumableCheckpoint
 from ored.training.trainer import Trainer

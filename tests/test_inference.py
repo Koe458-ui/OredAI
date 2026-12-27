@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+
 from ored.inference.predictor import (
     BasePredictor,
     LanguageModelPredictor,

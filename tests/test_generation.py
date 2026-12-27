@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import pytest
 import torch
+
 from ored.data.tokenizer import CharTokenizer
 from ored.inference.generator import complete, generate_text, generate_tokens
 from ored.models.transformer import Transformer

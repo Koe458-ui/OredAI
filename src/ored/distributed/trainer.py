@@ -69,7 +69,7 @@ class DistributedTrainer(Trainer):
         env, cfg = self.env, self.cfg
         self.batch_size = per_worker_batch_size(cfg, env.world_size)
         train = self.datasets["train"]
-        self.sampler = DistributedSampler(
+        self.sampler : DistributedSampler[Any] = DistributedSampler(
             train,
             num_replicas=env.world_size,
             rank=env.rank,

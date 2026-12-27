@@ -220,7 +220,7 @@ def evaluate_language_model(
     logger.info(section("EVALUATION -- LANGUAGE MODEL"))
     logger.info(f"checkpoint : {checkpoint_path}")
     logger.info(f"trained to : epoch {info.get('epoch')}")
-    logger.info(f"model      : {model.describe()}")
+    logger.info(f"model      : {getattr(model, 'describe', lambda: 'n/a')()}")
     logger.info("")
 
     if cfg.data.source == "tokens":

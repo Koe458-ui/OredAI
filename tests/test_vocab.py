@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import pytest
+
 from ored.data.tokenizer import CharTokenizer
 from ored.inference.vocab_cli import corpus_words, inspect, tokenizer_from_checkpoint
 from ored.inference.vocab_cli import main as vocab_main

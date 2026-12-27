@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+
 from ored.data.corpus import read_corpus
 from ored.data.facts import (
     Fact,

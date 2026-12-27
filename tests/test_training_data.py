@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 import test_inference
 import torch
+from test_checkpoint_store import FakeBucket
+
 from ored.config import load_config
 from ored.data.snapshot import (
     SnapshotError,
@@ -39,7 +41,6 @@ from ored.training import dataset_run
 from ored.training.trainer import main as train_main
 from ored.training.trainer import train
 from ored.utils.checkpoint import load_checkpoint
-from test_checkpoint_store import FakeBucket
 
 trained_lm_checkpoint = test_inference.trained_lm_checkpoint
 

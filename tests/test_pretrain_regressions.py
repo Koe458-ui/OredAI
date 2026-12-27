@@ -4,6 +4,7 @@ import copy
 
 import test_ored50m
 import torch
+
 from ored.training.pretrain import PretrainTrainer
 
 artifact = test_ored50m.artifact

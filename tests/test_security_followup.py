@@ -7,11 +7,12 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
 import test_security
+from test_checkpoint_store import FakeBucket
+from test_security import KEY, request
+
 from ored.learning.checkpoints import ObjectExistsError, digest, upload_verified
 from ored.serving.server import OredHandler
 from ored.utils.http import authenticated_open
-from test_checkpoint_store import FakeBucket
-from test_security import KEY, request
 
 
 @pytest.fixture

@@ -7,6 +7,7 @@ from typing import ClassVar
 from xml.sax.saxutils import escape
 
 import pytest
+
 from ored.learning import StoreError
 from ored.learning.checkpoints import (
     CheckpointStore,

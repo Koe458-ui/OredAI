@@ -10,6 +10,7 @@ import pytest
 import torch
 import torch.multiprocessing as mp
 from dist_helpers import DirectoryBucket, SharedStore, run_workers
+
 from ored.distributed.checkpoint import (
     MANIFEST,
     consolidate,
@@ -181,9 +182,10 @@ def test_metric_reduction_weights_by_examples_not_by_worker(tmp_path):
 
 
 def grad_worker(rank, world, out):
+    from torch.nn.parallel import DistributedDataParallel
+
     from ored.config import DistributedConfig
     from ored.distributed.env import DistEnv
-    from torch.nn.parallel import DistributedDataParallel
 
     env = DistEnv.from_environ(DistributedConfig(), "pytest-session")
     env.init()

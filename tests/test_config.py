@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
 from ored.config import Config, config_from_dict, load_config
 
 CONFIG_PATH = Path(__file__).resolve().parent / "configs" / "language_model.yaml"

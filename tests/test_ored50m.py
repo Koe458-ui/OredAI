@@ -10,6 +10,8 @@ from pathlib import Path
 
 import pytest
 import torch
+from test_r2_store import FakeS3
+
 from ored.config import load_config
 from ored.data.dataset_registry import DatasetEntry, RegistryError
 from ored.data.readers import (
@@ -51,7 +53,6 @@ from ored.training.best_checkpoint import (
     check_compatible,
 )
 from ored.training.pretrain import PretrainError, PretrainTrainer, check_parameter_count
-from test_r2_store import FakeS3
 
 CONFIGS = Path(__file__).resolve().parent.parent / "configs"
 CONFIG_50M = CONFIGS / "ored50m.yaml"

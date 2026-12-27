@@ -165,7 +165,7 @@ class BasePredictor:
             f"task       : {info.get('task')}\n"
             f"trained to : epoch {info.get('epoch')}  (saved {info.get('saved_at')})\n"
             f"val metrics: {metric_text}\n"
-            f"model      : {self.model.describe()}"
+            f"model      : {getattr(self.model, 'describe', lambda: 'n/a')()}"
         )
 
     def describe(self) -> str:

@@ -9,6 +9,9 @@ from pathlib import Path
 
 import pytest
 import test_training_data
+from test_checkpoint_store import FakeBucket
+from test_training_data import CONFIG, row, synthetic_rows
+
 from ored.config import load_config
 from ored.data.snapshot import (
     SnapshotError,
@@ -23,8 +26,6 @@ from ored.learning.candidates import redact
 from ored.learning.supabase_store import SupabaseStore
 from ored.serving.server import InsecureServerError, OredHandler, check_exposure
 from ored.training.trainer import main as train_main
-from test_checkpoint_store import FakeBucket
-from test_training_data import CONFIG, row, synthetic_rows
 
 cfg = test_training_data.cfg
 store = test_training_data.store
@@ -282,6 +283,7 @@ def test_http_chat_preserves_weights_and_checkpoints(
     tiny_corpus, tmp_path, monkeypatch
 ):
     import torch
+
     from ored.serving import server as serving
     from ored.training.trainer import Trainer
 
