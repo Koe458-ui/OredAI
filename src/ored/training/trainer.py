@@ -494,7 +494,7 @@ class Trainer:
 
     def _log_run_header(self) -> None:
         cfg = self.cfg
-        description = self.model.describe() # type: ignore[operator]
+        description = self.model.describe()  # type: ignore[operator]
 
         logger.info(section(f"TRAINING RUN: {cfg.run_name}"))
         logger.info(f"task              : {cfg.task}")
