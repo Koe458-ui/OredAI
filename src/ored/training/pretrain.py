@@ -224,7 +224,7 @@ class PretrainTrainer:
         self.model: Any = build_model(
             cfg, vocab_size=self.data.tokenizer.vocab_size
         ).to(self.device)
-        self.n_parameters = getattr(self.model, "num_parameters")()
+        self.n_parameters = self.model.num_parameters()  # type: ignore[operator]
         check_parameter_count(cfg, self.n_parameters)
         self.model_version = cfg.model.version or cfg.run_name
         self.optimizer = build_adamw(self.model, cfg, self.device)
