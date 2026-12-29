@@ -18,9 +18,13 @@ pip-wheel-metadata/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.cache/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 .tox/
+*.sarif
 
 checkpoints/*
 !checkpoints/.gitkeep
@@ -36,9 +40,11 @@ data/snapshots/
 data/tokens/
 data/tokenizers/
 data/corpora/
-best.pt.tmp-*
-*.bin.part
+*.tmp
+*.tmp-*
+*.part
 .progress.json
+*.zst
 !data/raw/.gitkeep
 !data/processed/.gitkeep
 
@@ -51,9 +57,16 @@ runs/
 .env
 .env.*
 !.env.example
+.dev.vars
 *.pem
 *.key
+*.p12
+*.pfx
+*.jks
+id_rsa
+id_ed25519
 secrets.yaml
+secrets.yml
 credentials.json
 
 .ipynb_checkpoints/
