@@ -1,0 +1,207 @@
+name: Smoke
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "configs/**"
+      - "tests/configs/**"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - ".github/workflows/smoke.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "scripts/**"
+      - "configs/**"
+      - "tests/configs/**"
+      - "pyproject.toml"
+      - "requirements*.txt"
+      - ".github/workflows/smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: End-to-end pipeline smoke (CPU)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install package (CPU-only torch + dev & corpus extras)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev,corpus]"
+
+      - name: Verify all installed console entry points
+        run: |
+          CMDS=(
+            ored-generate-corpus
+            ored-train
+            ored-evaluate
+            ored-infer
+            ored-generate
+            ored-export-learning
+            ored-checkpoints
+            ored-serve
+            ored-distributed
+            ored-pretrain
+            ored-corpus
+          )
+          for cmd in "${CMDS[@]}"; do
+            "$cmd" --help > /dev/null
+          done
+
+      - name: Validate flagship model configs (parameter counts)
+        run: |
+          python scripts/pretrain.py --config configs/ored50m.yaml --describe
+          python scripts/pretrain.py --config configs/ored250m.yaml --describe
+
+      - name: Smoke-test tokenizer and zstd shard pipeline
+        run: |
+          WORK="data/raw/ci_smoke_extra"
+          mkdir -p "$WORK"
+          python - "$WORK/sample.jsonl.zst" <<'PY'
+          import json
+          import sys
+          import zstandard
+
+          lines = [
+              json.dumps({"text": f"Ored smoke document {i}: {i} + 1 = {i + 1}."})
+              for i in range(60)
+          ]
+          payload = ("\n".join(lines) + "\n").encode("utf-8")
+          with open(sys.argv[1], "wb") as f:
+              f.write(zstandard.ZstdCompressor().compress(payload))
+          PY
+
+          python scripts/corpus.py train-tokenizer \
+            --input "$WORK/sample.jsonl.zst" \
+            --text-field text \
+            --vocab-size 512 \
+            --name ci_smoke \
+            --version v1 \
+            --out "$WORK/tokenizer.json"
+
+          python scripts/corpus.py build-shards \
+            --input "$WORK/sample.jsonl.zst" \
+            --text-field text \
+            --tokenizer "$WORK/tokenizer.json" \
+            --name ci_smoke \
+            --version v1 \
+            --val-fraction 0.1 \
+            --test-fraction 0.1 \
+            --out "$WORK/shards"
+
+      - name: Smoke-test train, evaluate, infer, generate, recall, and vocab
+        run: |
+          C="tests/configs/language_model.yaml"
+          SMALL=(
+            --set data.source=generated
+            --set data.corpus.dir=data/raw/ci_corpus
+            --set data.corpus.sentence_lines=300
+            --set data.corpus.max_operand=9
+            --set data.corpus.arithmetic_repeats=3
+            --set data.block_size=32
+            --set data.stride=16
+            --set data.batch_size=8
+            --set model.d_model=32
+            --set model.n_layer=2
+            --set model.n_head=2
+            --set model.d_ff=64
+            --set training.device=cpu
+          )
+          python scripts/generate_corpus.py --config "$C" "${SMALL[@]}"
+          python scripts/train.py --config "$C" --generated-corpus "${SMALL[@]}" --set training.epochs=2 --run-name ci_smoke
+          python scripts/evaluate.py --checkpoint checkpoints/ci_smoke/best.pt --device cpu --samples 1
+          python scripts/infer.py --checkpoint checkpoints/ci_smoke/best.pt --device cpu --text "9 + 6 = " --quiet
+          python scripts/generate.py --checkpoint checkpoints/ci_smoke/best.pt --device cpu --complete "9 + 6 = " --tokens 8 --quiet
+          python scripts/vocab.py --checkpoint checkpoints/ci_smoke/best.pt --corpus data/raw/ci_corpus --text "9 + 6 = "
+
+          mkdir -p data/raw/ci_facts
+          cat > data/raw/ci_facts/facts.json <<'JSON'
+          {
+            "questions": [],
+            "facts": [
+              {"question": "What is 1 + 1?", "answer": "2.", "category": "math"}
+            ]
+          }
+          JSON
+          python scripts/recall.py --checkpoint checkpoints/ci_smoke/best.pt --corpus data/raw/ci_facts --device cpu --tokens 8 --misses 0
+
+      - name: Smoke-test HTTP serving and API key auth
+        env:
+          ORED_API_KEY: ci-smoke-dummy-key
+        run: |
+          python scripts/serve.py \
+            --host 127.0.0.1 \
+            --port 18080 \
+            --checkpoint checkpoints/ci_smoke/best.pt \
+            --device cpu &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+
+          python - <<'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          base = "http://127.0.0.1:18080"
+          for _ in range(30):
+              try:
+                  with urllib.request.urlopen(f"{base}/health", timeout=2) as r:
+                      assert r.status == 200
+                      body = json.loads(r.read().decode("utf-8"))
+                      assert body.get("ok") is True
+                      break
+              except OSError:
+                  time.sleep(0.5)
+          else:
+              raise SystemExit("server did not become healthy in time")
+
+          data = json.dumps({"message": "9 + 6 = "}).encode("utf-8")
+          no_auth = urllib.request.Request(
+              f"{base}/chat",
+              data=data,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              urllib.request.urlopen(no_auth, timeout=5)
+              raise SystemExit("expected 401 without bearer token")
+          except urllib.error.HTTPError as exc:
+              assert exc.code == 401, f"expected 401, got {exc.code}"
+
+          with_auth = urllib.request.Request(
+              f"{base}/chat",
+              data=data,
+              headers={
+                  "Content-Type": "application/json",
+                  "Authorization": "Bearer ci-smoke-dummy-key",
+              },
+              method="POST",
+          )
+          with urllib.request.urlopen(with_auth, timeout=15) as r:
+              assert r.status == 200
+              reply = json.loads(r.read().decode("utf-8"))
+              assert isinstance(reply.get("reply"), str)
+              assert "model_version" in reply
+          PY
