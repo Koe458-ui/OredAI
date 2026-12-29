@@ -1,0 +1,170 @@
+name: Daily Repository Report
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # Daily at 02:30 UTC (08:00 IST)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  report:
+    name: Generate daily summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Build repository report
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import datetime as dt
+          import json
+          import os
+          import re
+          import subprocess
+          import tomllib
+          import urllib.request
+          from collections import Counter
+          from pathlib import Path
+
+          repo = os.environ["REPO"]
+          token = os.environ["GITHUB_TOKEN"]
+          now = dt.datetime.now(dt.timezone.utc)
+          cutoff = now - dt.timedelta(hours=24)
+
+          def api(path: str):
+              req = urllib.request.Request(
+                  f"https://api.github.com/repos/{repo}{path}",
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+              )
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  return json.load(resp)
+
+          def git(*args: str) -> str:
+              return subprocess.check_output(["git", *args], text=True).strip()
+
+          # Local repo & version checks
+          recent_commits = [ln for ln in git("log", "--since=24 hours ago", "--oneline").splitlines() if ln]
+          total_commits = git("rev-list", "--count", "HEAD")
+          tags = [t for t in git("tag", "--list", "v*", "--sort=-v:refname").splitlines() if t]
+          latest_tag = tags[0] if tags else "none"
+
+          pyproject_ver = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+          init_text = Path("src/ored/__init__.py").read_text(encoding="utf-8")
+          m = re.search(r'^__version__\s*=\s*"([^"]+)"', init_text, flags=re.M)
+          init_ver = m.group(1) if m else "missing"
+          ver_ok = (pyproject_ver == init_ver) and (latest_tag == f"v{pyproject_ver}")
+
+          py_files = {
+              area: list(Path(area).rglob("*.py")) if Path(area).is_dir() else []
+              for area in ("src", "tests", "scripts")
+          }
+          workflows = sorted(p.name for p in Path(".github/workflows").glob("*.y*ml"))
+          missing_root = [f for f in ("README.md", "LICENSE", "SECURITY.md") if not Path(f).is_file()]
+
+          # GitHub API stats
+          meta = api("")
+          open_prs = api("/pulls?state=open&per_page=100")
+          open_issues_raw = api("/issues?state=open&per_page=100")
+          open_issues = [i for i in open_issues_raw if "pull_request" not in i]
+          runs = api("/actions/runs?per_page=50").get("workflow_runs", [])
+
+          recent_runs = []
+          for r in runs:
+              created = dt.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
+              if created >= cutoff and r["name"] != "Daily Repository Report":
+                  recent_runs.append(r)
+
+          by_workflow: dict[str, Counter[str]] = {}
+          failures = []
+          for r in recent_runs:
+              status = r.get("conclusion") or r.get("status") or "unknown"
+              by_workflow.setdefault(r["name"], Counter())[status] += 1
+              if status == "failure":
+                  failures.append(r)
+
+          lines = [
+              f"## Daily Repository Report — `{repo}`",
+              f"_Generated {now.strftime('%Y-%m-%d %H:%M UTC')}_",
+              "",
+              "### Snapshot",
+              "| Metric | Value |",
+              "| --- | --- |",
+              f"| Stars / Forks | {meta['stargazers_count']} / {meta['forks_count']} |",
+              f"| Repo size | {meta['size']:,} KB |",
+              f"| Total commits (24h) | {total_commits} ({len(recent_commits)} in last 24h) |",
+              f"| Open PRs | {len(open_prs)} |",
+              f"| Open Issues | {len(open_issues)} |",
+              f"| Python files (`src`/`tests`/`scripts`) | {len(py_files['src'])} / {len(py_files['tests'])} / {len(py_files['scripts'])} |",
+              f"| Active workflows | {len(workflows)} ({', '.join(f'`{w}`' for w in workflows)}) |",
+              "",
+              "### Version & Tag Check",
+              f"- `pyproject.toml`: `{pyproject_ver}` | `src/ored/__init__.py`: `{init_ver}` | Latest `v*` tag: `{latest_tag}` → "
+              + ("**MATCH**" if ver_ok else "**MISMATCH**"),
+          ]
+
+          if missing_root:
+              lines.append(f"- Missing root files: {', '.join(f'`{f}`' for f in missing_root)}")
+
+          lines += ["", "### Commits (last 24h)"]
+          if recent_commits:
+              lines.extend(f"- `{c}`" for c in recent_commits[:20])
+              if len(recent_commits) > 20:
+                  lines.append(f"- _...and {len(recent_commits) - 20} more_")
+          else:
+              lines.append("- None")
+
+          lines += ["", "### Open Pull Requests"]
+          if open_prs:
+              for pr in open_prs[:15]:
+                  author = pr["user"]["login"]
+                  tag = " *(dependabot)*" if author == "dependabot[bot]" else ""
+                  lines.append(f"- [#{pr['number']}]({pr['html_url']}) {pr['title']}{tag}")
+          else:
+              lines.append("- None")
+
+          lines += ["", "### CI Health (last 24h)"]
+          if by_workflow:
+              lines += [
+                  "| Workflow | Success | Failure | Other |",
+                  "| --- | --- | --- | --- |",
+              ]
+              for name in sorted(by_workflow):
+                  c = by_workflow[name]
+                  ok = c.get("success", 0)
+                  bad = c.get("failure", 0)
+                  other = sum(v for k, v in c.items() if k not in ("success", "failure"))
+                  lines.append(f"| {name} | {ok} | {bad} | {other} |")
+              if failures:
+                  lines += ["", "**Failed runs:**"]
+                  for r in failures[:10]:
+                      lines.append(f"- [{r['name']} ({r['head_branch']} `{r['head_sha'][:7]}`)]({r['html_url']})")
+          else:
+              lines.append("- No workflow runs in the last 24h")
+
+          report = "\n".join(lines) + "\n"
+          print(report)
+          summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_path:
+              with open(summary_path, "a", encoding="utf-8") as f:
+                  f.write(report)
+          PY
