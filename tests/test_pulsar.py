@@ -34,4 +34,3 @@ def test_pulsar_config_builds_the_expected_architecture():
         "d_ff": 2048,
         "parameters": EXPECTED_PARAMETERS,
     }
-    
