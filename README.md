@@ -82,6 +82,227 @@
   <sub>Want to help? See <a href="CONTRIBUTING.md">CONTRIBUTING.md</a> • <a href="SECURITY.md">SECURITY.md</a></sub>
 </p>
 
+<h2 align="center">🚀 Setup Guides</h2>
+
+<p align="center">
+  Pick your OS to install and run Ored AI locally.
+</p>
+
+<div align="center">
+
+<table>
+  <tr>
+    <th align="center">Platform</th>
+    <th align="center">Guide</th>
+  </tr>
+  <tr>
+    <td align="center"><b>Windows</b></td>
+    <td align="center"><a href="guide/Window_setup.md">guide/Window_setup.md</a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>macOS</b></td>
+    <td align="center"><a href="guide/Mac_setup.md">guide/Mac_setup.md</a></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Linux</b></td>
+    <td align="center"><a href="guide/Linux_setup.md">guide/Linux_setup.md</a></td>
+  </tr>
+</table>
+
+</div>
+
+<h2 align="center">📁 Repository Structure</h2>
+
+```text
+OredAI/
+├── .githooks/
+│   └── pre-commit
+├── .github/
+│   ├── ISSUE_TEMPLATE/
+│   │   ├── bug_report.md
+│   │   └── feature_request.md
+│   ├── scripts/
+│   │   └── check_secrets.py
+│   ├── workflows/
+│   │   ├── benchmark.yml
+│   │   ├── ci-alert.yml
+│   │   ├── ci.yml
+│   │   ├── cross-platform.yml
+│   │   ├── daily-report.yml
+│   │   ├── issue-manager.yml
+│   │   ├── pr-description.yml
+│   │   ├── pr_detail.yml
+│   │   ├── release.yml
+│   │   ├── secret-scan.yml
+│   │   ├── security.yml
+│   │   ├── smoke.yml
+│   │   └── stale.yml
+│   └── dependabot.yml
+├── checkpoints/
+│   └── .gitkeep
+├── configs/
+│   ├── ored250m.yaml
+│   └── ored50m.yaml
+├── data/
+│   ├── processed/
+│   │   └── .gitkeep
+│   └── raw/
+│       └── .gitkeep
+├── guide/
+│   ├── Linux_setup.md
+│   ├── Mac_setup.md
+│   └── Window_setup.md
+├── scripts/
+│   ├── _bootstrap.py
+│   ├── checkpoints.py
+│   ├── corpus.py
+│   ├── distributed.py
+│   ├── evaluate.py
+│   ├── export_learning_dataset.py
+│   ├── generate.py
+│   ├── generate_corpus.py
+│   ├── generate_facts.py
+│   ├── infer.py
+│   ├── pretrain.py
+│   ├── recall.py
+│   ├── serve.py
+│   ├── train.py
+│   ├── training_data.py
+│   └── vocab.py
+├── src/
+│   └── ored/
+│       ├── data/
+│       │   ├── __init__.py
+│       │   ├── corpus.py
+│       │   ├── corpus_cli.py
+│       │   ├── dataset_registry.py
+│       │   ├── facts.py
+│       │   ├── facts_import.py
+│       │   ├── readers.py
+│       │   ├── snapshot.py
+│       │   ├── text_dataset.py
+│       │   ├── token_shards.py
+│       │   ├── tokenizer.py
+│       │   ├── tokenizer_artifact.py
+│       │   └── training_data.py
+│       ├── distributed/
+│       │   ├── __init__.py
+│       │   ├── __main__.py
+│       │   ├── checkpoint.py
+│       │   ├── cli.py
+│       │   ├── control.py
+│       │   ├── env.py
+│       │   ├── metrics.py
+│       │   └── trainer.py
+│       ├── evaluation/
+│       │   ├── __init__.py
+│       │   ├── evaluator.py
+│       │   ├── lm_evaluator.py
+│       │   ├── recall.py
+│       │   └── text_metrics.py
+│       ├── inference/
+│       │   ├── __init__.py
+│       │   ├── generate_cli.py
+│       │   ├── generator.py
+│       │   ├── predictor.py
+│       │   └── vocab_cli.py
+│       ├── learning/
+│       │   ├── __init__.py
+│       │   ├── candidates.py
+│       │   ├── checkpoint_cli.py
+│       │   ├── checkpoints.py
+│       │   ├── dataset.py
+│       │   ├── export_cli.py
+│       │   ├── r2.py
+│       │   ├── records.py
+│       │   ├── registry.py
+│       │   ├── review.py
+│       │   ├── sessions.py
+│       │   ├── store.py
+│       │   ├── supabase_store.py
+│       │   └── training_data_cli.py
+│       ├── models/
+│       │   ├── __init__.py
+│       │   ├── base.py
+│       │   ├── registry.py
+│       │   └── transformer.py
+│       ├── serving/
+│       │   ├── __init__.py
+│       │   └── server.py
+│       ├── storage/
+│       │   ├── __init__.py
+│       │   ├── layout.py
+│       │   ├── objects.py
+│       │   ├── raw.py
+│       │   └── settings.py
+│       ├── training/
+│       │   ├── __init__.py
+│       │   ├── best_checkpoint.py
+│       │   ├── checkpoints.py
+│       │   ├── dataset_run.py
+│       │   ├── gpu.py
+│       │   ├── metrics.py
+│       │   ├── pretrain.py
+│       │   ├── schedules.py
+│       │   ├── tasks.py
+│       │   └── trainer.py
+│       ├── utils/
+│       │   ├── __init__.py
+│       │   ├── checkpoint.py
+│       │   ├── http.py
+│       │   ├── logging_utils.py
+│       │   ├── seed.py
+│       │   └── weight_stats.py
+│       ├── __init__.py
+│       └── config.py
+├── tests/
+│   ├── configs/
+│   │   └── language_model.yaml
+│   ├── conftest.py
+│   ├── dist_helpers.py
+│   ├── test_audit_regressions.py
+│   ├── test_checkpoint_lifecycle.py
+│   ├── test_checkpoint_parts.py
+│   ├── test_checkpoint_store.py
+│   ├── test_config.py
+│   ├── test_corpus_reproducible.py
+│   ├── test_distributed.py
+│   ├── test_facts.py
+│   ├── test_facts_import.py
+│   ├── test_generation.py
+│   ├── test_inference.py
+│   ├── test_learning.py
+│   ├── test_model_regressions.py
+│   ├── test_multi_node.py
+│   ├── test_no_secrets.py
+│   ├── test_ored250m.py
+│   ├── test_ored50m.py
+│   ├── test_pretrain_regressions.py
+│   ├── test_r2_store.py
+│   ├── test_recall.py
+│   ├── test_reverse_answer.py
+│   ├── test_schedules.py
+│   ├── test_security.py
+│   ├── test_security_followup.py
+│   ├── test_tasks.py
+│   ├── test_text_dataset.py
+│   ├── test_tokenizer.py
+│   ├── test_training.py
+│   ├── test_training_data.py
+│   ├── test_transformer.py
+│   └── test_vocab.py
+├── .assetsignore
+├── .gitignore
+├── CODE_OF_CONDUCT.md
+├── CONTRIBUTING.md
+├── LICENSE
+├── pyproject.toml
+├── README.md
+├── requirements-dev.txt
+├── requirements.txt
+└── SECURITY.md
+```
+
 <h2 align="center">🗺️ Roadmap</h2>
 
 <p align="center">
