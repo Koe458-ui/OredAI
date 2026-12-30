@@ -114,7 +114,7 @@ def _decompress(path: Path, kind: str, max_bytes: int = MAX_DECOMPRESSED_BYTES) 
     target = path.with_suffix("")
     with ExitStack() as stack:
         raw = stack.enter_context(path.open("rb"))
-        source: Any 
+        source: Any
         if kind == "gzip":
             source = stack.enter_context(gzip.GzipFile(fileobj=raw, mode="rb"))
         else:
