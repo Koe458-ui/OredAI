@@ -1,0 +1,272 @@
+name: CI Failure Alert
+
+on:
+  workflow_run:
+    workflows: ["CI", "Security", "Smoke"]
+    branches: [main]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  issues: write
+
+concurrency:
+  group: ci-alert-main
+  cancel-in-progress: false
+
+jobs:
+  alert:
+    name: Update main CI alert issue
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion != 'cancelled' &&
+        github.event.workflow_run.conclusion != 'skipped'
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check main workflow statuses and manage alert issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: main
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          API = "https://api.github.com"
+          MARKER = "<!-- ci_alert -->"
+          ISSUE_TITLE = "CI Status: Failing on main"
+          ALERT_LABEL = "ci-failure"
+          EXEMPT_LABEL = "keep-open"
+          REQUIRED_LABELS = [
+              (ALERT_LABEL, "b60205", "Automated alert for failing CI checks on main"),
+              (EXEMPT_LABEL, "0e8a16", "Exempt from stale issue/PR auto-closing"),
+          ]
+          WORKFLOWS = [
+              ("CI", "ci.yml"),
+              ("Security", "security.yml"),
+              ("Smoke", "smoke.yml"),
+          ]
+          IGNORED_CONCLUSIONS = {None, "cancelled", "skipped"}
+
+          token = os.environ["GITHUB_TOKEN"]
+          repo = os.environ["REPO"]
+          branch = os.environ["BRANCH"]
+
+
+          def api_request(method, path, payload=None):
+              data = None
+              headers = {
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": f"Bearer {token}",
+                  "User-Agent": "oredai-ci-alert",
+                  "X-GitHub-Api-Version": "2022-11-28",
+              }
+              if payload is not None:
+                  data = json.dumps(payload).encode("utf-8")
+                  headers["Content-Type"] = "application/json"
+              req = urllib.request.Request(
+                  f"{API}{path}", data=data, headers=headers, method=method
+              )
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  raw = resp.read().decode("utf-8")
+                  return json.loads(raw) if raw else None
+
+
+          def ensure_labels():
+              for name, color, description in REQUIRED_LABELS:
+                  try:
+                      api_request(
+                          "POST",
+                          f"/repos/{repo}/labels",
+                          {"name": name, "color": color, "description": description},
+                      )
+                  except urllib.error.HTTPError as exc:
+                      if exc.code != 422:
+                          raise
+
+
+          def latest_workflow_status(display_name, filename):
+              query = urllib.parse.urlencode(
+                  {
+                      "branch": branch,
+                      "event": "push",
+                      "status": "completed",
+                      "per_page": 10,
+                  }
+              )
+              data = api_request(
+                  "GET",
+                  f"/repos/{repo}/actions/workflows/{filename}/runs?{query}",
+              )
+              for run in data.get("workflow_runs", []):
+                  conclusion = run.get("conclusion")
+                  if conclusion in IGNORED_CONCLUSIONS:
+                      continue
+                  return {
+                      "name": display_name,
+                      "file": filename,
+                      "conclusion": conclusion,
+                      "url": run.get("html_url", ""),
+                      "run_number": run.get("run_number", ""),
+                      "sha": (run.get("head_sha") or "")[:7],
+                      "updated_at": (run.get("updated_at") or "").replace("T", " ").replace("Z", " UTC"),
+                  }
+              return {
+                  "name": display_name,
+                  "file": filename,
+                  "conclusion": "none",
+                  "url": "",
+                  "run_number": "",
+                  "sha": "",
+                  "updated_at": "",
+              }
+
+
+          def find_open_alert():
+              query = urllib.parse.urlencode(
+                  {"state": "open", "labels": ALERT_LABEL, "per_page": 100}
+              )
+              issues = api_request("GET", f"/repos/{repo}/issues?{query}") or []
+              for issue in issues:
+                  if "pull_request" in issue:
+                      continue
+                  if MARKER in (issue.get("body") or ""):
+                      return issue
+              return None
+
+
+          def build_table(results):
+              lines = [
+                  "| Workflow | Status | Latest run | Commit | Completed |",
+                  "| --- | --- | --- | --- | --- |",
+              ]
+              for item in results:
+                  conclusion = item["conclusion"]
+                  if conclusion == "success":
+                      badge = "PASS (`success`)"
+                  elif conclusion == "none":
+                      badge = "N/A (no completed push run)"
+                  else:
+                      badge = f"FAIL (`{conclusion}`)"
+                  run_link = (
+                      f"[#{item['run_number']}]({item['url']})"
+                      if item["url"]
+                      else "-"
+                  )
+                  sha = f"`{item['sha']}`" if item["sha"] else "-"
+                  completed = item["updated_at"] or "-"
+                  lines.append(
+                      f"| `{item['name']}` (`{item['file']}`) | {badge} | {run_link} | {sha} | {completed} |"
+                  )
+              return "\n".join(lines)
+
+
+          def write_summary(results, action):
+              summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
+              if not summary_path:
+                  return
+              content = (
+                  f"### Main CI Status Alert\n\n"
+                  f"{build_table(results)}\n\n"
+                  f"**Action:** {action}\n"
+              )
+              with open(summary_path, "a", encoding="utf-8") as fh:
+                  fh.write(content)
+
+
+          def main():
+              results = [latest_workflow_status(name, fname) for name, fname in WORKFLOWS]
+              failing = [
+                  r for r in results if r["conclusion"] not in ("success", "none")
+              ]
+              passing = [r for r in results if r["conclusion"] == "success"]
+              existing = find_open_alert()
+
+              if failing:
+                  ensure_labels()
+                  body = (
+                      f"{MARKER}\n"
+                      f"One or more monitored workflows are currently failing on `{branch}`.\n\n"
+                      f"{build_table(results)}\n\n"
+                      f"---\n"
+                      f"Managed automatically by `.github/workflows/ci-alert.yml`. "
+                      f"This issue stays updated and closes once all monitored workflows pass on `{branch}`."
+                  )
+                  if existing is None:
+                      created = api_request(
+                          "POST",
+                          f"/repos/{repo}/issues",
+                          {
+                              "title": ISSUE_TITLE,
+                              "body": body,
+                              "labels": [ALERT_LABEL, EXEMPT_LABEL],
+                          },
+                      )
+                      write_summary(results, f"Opened issue #{created['number']}")
+                  else:
+                      number = existing["number"]
+                      current_labels = {
+                          lbl["name"] for lbl in existing.get("labels", [])
+                      }
+                      missing_labels = [
+                          lbl
+                          for lbl in (ALERT_LABEL, EXEMPT_LABEL)
+                          if lbl not in current_labels
+                      ]
+                      updates = {}
+                      if (existing.get("body") or "") != body:
+                          updates["body"] = body
+                      if existing.get("title") != ISSUE_TITLE:
+                          updates["title"] = ISSUE_TITLE
+                      if updates:
+                          api_request("PATCH", f"/repos/{repo}/issues/{number}", updates)
+                      if missing_labels:
+                          api_request(
+                              "POST",
+                              f"/repos/{repo}/issues/{number}/labels",
+                              {"labels": missing_labels},
+                          )
+                      if updates or missing_labels:
+                          write_summary(results, f"Updated issue #{number}")
+                      else:
+                          write_summary(results, f"No changes needed for issue #{number}")
+              elif existing is not None and passing:
+                  number = existing["number"]
+                  comment = (
+                      f"All monitored workflows are passing again on `{branch}`.\n\n"
+                      f"{build_table(results)}\n\n"
+                      f"Closing this alert automatically."
+                  )
+                  api_request(
+                      "POST",
+                      f"/repos/{repo}/issues/{number}/comments",
+                      {"body": comment},
+                  )
+                  api_request(
+                      "PATCH",
+                      f"/repos/{repo}/issues/{number}",
+                      {"state": "closed", "state_reason": "completed"},
+                  )
+                  write_summary(results, f"Closed recovered issue #{number}")
+              elif existing is not None:
+                  write_summary(
+                      results,
+                      f"Left issue #{existing['number']} open (no passing push runs found)",
+                  )
+              else:
+                  write_summary(results, "All monitored workflows passing (no open alert)")
+
+
+          if __name__ == "__main__":
+              main()
+          PY
