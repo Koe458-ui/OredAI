@@ -141,8 +141,7 @@ OredAI/
 ├── checkpoints/
 │   └── .gitkeep
 ├── configs/
-│   ├── ored250m.yaml
-│   └── ored50m.yaml
+│   ├── pulsar.yaml
 ├── data/
 │   ├── processed/
 │   │   └── .gitkeep
@@ -275,9 +274,8 @@ OredAI/
 │   ├── test_model_regressions.py
 │   ├── test_multi_node.py
 │   ├── test_no_secrets.py
-│   ├── test_ored250m.py
-│   ├── test_ored50m.py
 │   ├── test_pretrain_regressions.py
+│   ├── test_pulsar.py
 │   ├── test_r2_store.py
 │   ├── test_recall.py
 │   ├── test_reverse_answer.py
