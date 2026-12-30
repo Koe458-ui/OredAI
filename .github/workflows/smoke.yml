@@ -71,8 +71,7 @@ jobs:
 
       - name: Validate flagship model configs (parameter counts)
         run: |
-          python scripts/pretrain.py --config configs/ored50m.yaml --describe
-          python scripts/pretrain.py --config configs/ored250m.yaml --describe
+          python scripts/pretrain.py --config configs/pulsar.yaml --describe
 
       - name: Smoke-test tokenizer and zstd shard pipeline
         run: |

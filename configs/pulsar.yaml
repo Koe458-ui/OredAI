@@ -1,4 +1,4 @@
-run_name: ored250m
+run_name: pulsar
 task: language_model
 seed: 1337
 deterministic: false
@@ -9,7 +9,7 @@ data:
   vocab_size: 16384
   block_size: 1024
   stride: 1024
-  batch_size: 1
+  batch_size: 4
   shuffle_train: true
   num_workers: 2
   pin_memory: true
@@ -17,25 +17,25 @@ data:
   persistent_workers: true
   tokens:
     manifest: ""
-    dataset_name: eduknow
-    dataset_version: v1
+    dataset_name: ""
+    dataset_version: ""
     dataset_id: ""
     cache_dir: data/tokens
-    tokenizer: data/tokenizers/ored250m-v1.json
+    tokenizer: ""
     verify: full
 
 model:
   name: transformer
-  version: ored250m
-  d_model: 1024
-  n_layer: 17
-  n_head: 16
-  d_ff: 4608
+  version: pulsar
+  d_model: 512
+  n_layer: 13
+  n_head: 8
+  d_ff: 2048
   dropout: 0.1
   tie_weights: true
   attention: sdpa
-  gradient_checkpointing: true
-  expected_parameters: 249798144
+  gradient_checkpointing: false
+  expected_parameters: 49894912
 
 training:
   epochs: 40
@@ -46,7 +46,7 @@ training:
   warmup_steps: 1000
   min_lr_ratio: 0.1
   grad_clip: 1.0
-  grad_accum_steps: 32
+  grad_accum_steps: 8
   precision: auto
   compile: false
   tf32: true

@@ -128,10 +128,10 @@ def test_language_model_cli_completes_text(trained_lm_checkpoint):
     assert "5 + 6 = " in stream.getvalue()
 
 
-def test_the_default_checkpoint_is_ored250m():
+def test_the_default_checkpoint_is_pulsar():
     from ored.inference.predictor import DEFAULT_CHECKPOINT, resolve_checkpoint
 
-    assert resolve_checkpoint() == DEFAULT_CHECKPOINT == "checkpoints/ored250m/best.pt"
+    assert resolve_checkpoint() == DEFAULT_CHECKPOINT == "checkpoints/pulsar/best.pt"
     assert resolve_checkpoint("somewhere/else.pt") == "somewhere/else.pt"
 
 
