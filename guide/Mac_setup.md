@@ -61,7 +61,7 @@ set +a
 
 ```bash
 python scripts/checkpoints.py list
-python scripts/checkpoints.py pull checkpoints/ored250m/best.pt --kind best --run-name pulsar
+python scripts/checkpoints.py pull checkpoints/pulsar/best.pt --kind best --run-name pulsar
 ```
 
 ## 8. Inspect and download the training data
@@ -99,6 +99,6 @@ python scripts/pretrain.py --set training.device=cpu
 ## 11. Upload and verify the checkpoint
 
 ```bash
-python scripts/checkpoints.py push checkpoints/ored250m/best.pt --kind best --run-name pulsar
+python scripts/checkpoints.py push checkpoints/pulsar/best.pt --kind best --run-name pulsar
 python scripts/checkpoints.py list
 ```
