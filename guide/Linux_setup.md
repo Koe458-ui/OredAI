@@ -99,6 +99,6 @@ python scripts/pretrain.py --set training.device=cuda
 ## 11. Upload and verify the checkpoint
 
 ```bash
-python scripts/checkpoints.py push checkpoints/ored250m/best.pt --kind best --run-name pulsar
+python scripts/checkpoints.py push checkpoints/pulsar/best.pt --kind best --run-name pulsar
 python scripts/checkpoints.py list
 ```
