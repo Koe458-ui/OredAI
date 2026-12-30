@@ -59,7 +59,7 @@ call "YOUR_PRIVATE_SETUP_CMD_PATH"
 
 ```cmd
 python scripts/checkpoints.py list
-python scripts/checkpoints.py pull checkpoints/ored250m/best.pt --kind best --run-name ored250m
+python scripts/checkpoints.py pull checkpoints/ored250m/best.pt --kind best --run-name pulsar
 ```
 
 ## 8. Inspect and download the training data
@@ -74,7 +74,7 @@ python scripts/corpus.py r2-fetch --prefix "YOUR_PREFIX" --out "YOUR_LOCAL_DATA_
 ## 9. Build and publish token shards
 
 ```cmd
-python scripts/corpus.py train-tokenizer --input "YOUR_LOCAL_DATA_DIR" --text-field "YOUR_FIELD" --text-delimiter "YOUR_DELIMITER" --vocab-size 16384 --name ored250m --version v1 --out "YOUR_TOKENIZER_PATH"
+python scripts/corpus.py train-tokenizer --input "YOUR_LOCAL_DATA_DIR" --text-field "YOUR_FIELD" --text-delimiter "YOUR_DELIMITER" --vocab-size 16384 --name pulsar --version v1 --out "YOUR_TOKENIZER_PATH"
 python scripts/corpus.py build-shards --input "YOUR_LOCAL_DATA_DIR" --text-field "YOUR_FIELD" --text-delimiter "YOUR_DELIMITER" --tokenizer "YOUR_TOKENIZER_PATH" --name "YOUR_DATASET_NAME" --version "YOUR_DATASET_VERSION" --out "YOUR_SHARD_DIR"
 ```
 
@@ -93,6 +93,6 @@ python scripts/pretrain.py --set training.device=cuda
 ## 11. Upload and verify the checkpoint
 
 ```cmd
-python scripts/checkpoints.py push checkpoints/ored250m/best.pt --kind best --run-name ored250m
+python scripts/checkpoints.py push checkpoints/ored250m/best.pt --kind best --run-name pulsar
 python scripts/checkpoints.py list
 ```
