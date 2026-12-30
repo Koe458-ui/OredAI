@@ -55,7 +55,7 @@ from ored.training.best_checkpoint import (
 from ored.training.pretrain import PretrainError, PretrainTrainer, check_parameter_count
 
 CONFIGS = Path(__file__).resolve().parent.parent / "configs"
-CONFIG_50M = CONFIGS / "ored50m.yaml"
+CONFIG_50M = CONFIGS / "pulsar.yaml"
 EXPECTED_50M = 49_894_912
 
 WORDS = [
@@ -562,7 +562,7 @@ def test_object_layout():
         layout.dataset_file("common-pile", "v0.1-1gb", "shard-000.parquet")
         == "ored-ai/datasets/common-pile/v0.1-1gb/shard-000.parquet"
     )
-    assert layout.checkpoint_best("ored50m") == "ored-ai/checkpoints/ored50m/best.pt"
+    assert layout.checkpoint_best("pulsar") == "ored-ai/checkpoints/pulsar/best.pt"
     assert (
         layout.tokenizer_artifact("ored-bpe-16k", "v1")
         == "ored-ai/tokenizers/ored-bpe-16k/v1/tokenizer.json"
@@ -586,7 +586,7 @@ def test_token_dataset_round_trip_through_fake_r2(shards, r2, tmp_path):
 
 
 def test_replace_object_keeps_one_best(r2, tmp_path):
-    key = ObjectLayout().checkpoint_best("ored50m")
+    key = ObjectLayout().checkpoint_best("pulsar")
     for size in (100, 250):
         path = tmp_path / f"best-{size}.pt"
         path.write_bytes(b"x" * size)
@@ -652,7 +652,7 @@ def test_config_pairs_token_data_with_best_only():
 def _payload(epoch, value, tokenizer_sha="t" * 64):
     return {
         "schema": CHECKPOINT_SCHEMA,
-        "model_version": "ored50m",
+        "model_version": "pulsar",
         "architecture": {"type": "T"},
         "model_state_dict": {"w": torch.full((3,), float(epoch))},
         "epoch": epoch,
@@ -703,14 +703,14 @@ def test_checkpoint_compatibility_checks(tmp_path):
     payload = _payload(1, 1.0)
     check_compatible(
         payload,
-        model_version="ored50m",
+        model_version="pulsar",
         architecture={"type": "T"},
         tokenizer_sha256="t" * 64,
     )
     with pytest.raises(BestCheckpointError, match="tokenizer"):
         check_compatible(
             payload,
-            model_version="ored50m",
+            model_version="pulsar",
             architecture={"type": "T"},
             tokenizer_sha256="u" * 64,
         )
@@ -724,7 +724,7 @@ def test_checkpoint_compatibility_checks(tmp_path):
     with pytest.raises(BestCheckpointError, match="dataset"):
         check_compatible(
             payload,
-            model_version="ored50m",
+            model_version="pulsar",
             architecture={"type": "T"},
             tokenizer_sha256="t" * 64,
             dataset_sha256="e" * 64,
@@ -790,7 +790,7 @@ def test_pretrain_saves_only_best_and_replaces_it(
     run_dir = Path(cfg.checkpoint_dir)
     assert sorted(p.name for p in run_dir.iterdir()) == ["best.pt", "history.json"]
     payload = torch.load(run_dir / "best.pt", weights_only=True)
-    assert payload["epoch"] == 3 and payload["model_version"] == "ored50m"
+    assert payload["epoch"] == 3 and payload["model_version"] == "pulsar"
     assert payload["tokenizer"]["sha256"] == manifest["tokenizer"]["sha256"]
     assert payload["dataset"]["content_sha256"] == manifest["content_sha256"]
     assert (
@@ -806,9 +806,9 @@ def test_pretrain_saves_only_best_and_replaces_it(
         "global_step",
     ):
         assert key in payload
-    assert list(FakeS3.objects) == ["ored-ai/checkpoints/ored50m/best.pt"]
+    assert list(FakeS3.objects) == ["ored-ai/checkpoints/pulsar/best.pt"]
     assert (
-        FakeS3.objects["ored-ai/checkpoints/ored50m/best.pt"]
+        FakeS3.objects["ored-ai/checkpoints/pulsar/best.pt"]
         == (run_dir / "best.pt").read_bytes()
     )
 
@@ -1124,7 +1124,7 @@ def test_init_from_starts_a_new_run_on_another_dataset_version(
     manifest["content_sha256"] = content_sha256(manifest)
     (other / "manifest.json").write_text(json.dumps(manifest))
     cfg = tiny_cfg(
-        tmp_path, other, artifact, **{"training.epochs": 1, "run_name": "ored50m-v2"}
+        tmp_path, other, artifact, **{"training.epochs": 1, "run_name": "pulsar-v2"}
     )
     with pytest.raises(BestCheckpointError, match="dataset"):
         PretrainTrainer(
@@ -1335,7 +1335,7 @@ def test_evaluate_and_generate_read_a_best(trained_50m, caplog):
     _, best = trained_50m
     model, tokenizer, cfg, _ = load_language_model(best, "cpu")
     assert (
-        cfg.run_name == "ored50m"
+        cfg.run_name == "pulsar"
         and model.describe()["vocab_size"] == tokenizer.vocab_size
     )
     result = evaluate_language_model(best, device="cpu", n_samples=1, sample_tokens=8)
