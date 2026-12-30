@@ -238,8 +238,8 @@
     <td>Training data collection</td>
   </tr>
   <tr>
-    <td align="center"><b>Web servers</b></td>
-    <td>Hosting and deployment</td>
+    <td align="center"><b>Web </b></td>
+    <td>Other information</td>
   </tr>
 </table>
 
