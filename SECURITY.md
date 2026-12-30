@@ -48,7 +48,7 @@ The server loads the selected checkpoint once. Messages and replies cannot
 update weights, create training examples, or write local or remote checkpoints.
 
 From `ored/model`, start the server with `python scripts/serve.py`. It listens
-on `127.0.0.1:8080` and loads `checkpoints/ored250m/best.pt` by default.
+on `127.0.0.1:8080` and loads `checkpoints/pulsar/best.pt` by default.
 For a network deployment, set `ORED_API_KEY` and pass the intended `--host`.
 Send the key as a bearer token. `GET /health` reports `"mode": "inference"`.
 Chat responses contain `reply` and `model_version`.
