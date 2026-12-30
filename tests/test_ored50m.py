@@ -1252,7 +1252,7 @@ def test_tokenizer_trains_from_a_parquet_folder(tmp_path):
     assert info["vocab_size"] == tokenizer.vocab_size and len(info["sha256"]) == 64
 
 
-def test_ored50m_trains_forty_epochs_without_a_test_split(capsys):
+def test_pulsar_trains_forty_epochs_without_a_test_split(capsys):
     from ored.data import corpus_cli
 
     assert load_config(CONFIG_50M).training.epochs == 40
