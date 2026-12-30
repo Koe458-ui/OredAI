@@ -141,7 +141,7 @@ OredAI/
 ├── checkpoints/
 │   └── .gitkeep
 ├── configs/
-│   ├── pulsar.yaml
+│   └── pulsar.yaml
 ├── data/
 │   ├── processed/
 │   │   └── .gitkeep
